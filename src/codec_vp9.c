@@ -830,6 +830,10 @@ static VAStatus vp9_render_buffer_impl(struct v4l2r_context *ctx,
 				   codec->va_pic.frame_width, codec->va_pic.frame_height);
 			return VA_STATUS_ERROR_INVALID_BUFFER;
 		}
+		/* Key frames do not code intra_only (6.2). FFmpeg leaves the value of
+		 * the frame before there. */
+		if (!codec->va_pic.pic_fields.bits.frame_type)
+			codec->va_pic.pic_fields.bits.intra_only = 0;
 		codec->have_pic = true;
 		return VA_STATUS_SUCCESS;
 	case VASliceParameterBufferType:

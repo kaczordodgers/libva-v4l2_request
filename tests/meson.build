@@ -125,7 +125,8 @@ if conf.get('HAVE_V4L2_CTRL_VP9') == 1
     c_args: ['-UNDEBUG'],
     include_directories: [root_inc, include_directories('../src')],
     dependencies: [libva_dep, libdrm_dep, threads_dep])
-  foreach case : ['malformed', 'state', 'parser', 'references', 'dimensions']
+  foreach case : ['malformed', 'state', 'parser', 'references', 'dimensions',
+                  'key-after-intra-only']
     test('vp9-' + case, vp9, args: [case], timeout: 30)
   endforeach
 endif

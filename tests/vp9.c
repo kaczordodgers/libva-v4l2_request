@@ -322,6 +322,27 @@ static void dimension_mismatch(void)
     }
 }
 
+/* FFmpeg sets intra_only only when it parses a non-key header, so a key frame
+ * right after an intra-only frame still carries it. */
+static void key_after_intra_only(void)
+{
+    begin(); header_kind(3, false, false, 0);
+    assert(picture() == VA_STATUS_SUCCESS && render() == VA_STATUS_SUCCESS);
+    assert(vp9_end_picture(&ctx) == VA_STATUS_SUCCESS && submitted == 1);
+    assert(submitted_frame.flags & V4L2_VP9_FRAME_FLAG_INTRA_ONLY);
+    begin(); header_kind(0, false, false, 0);
+    pic.pic_fields.bits.intra_only = 1;
+    assert(picture() == VA_STATUS_SUCCESS && render() == VA_STATUS_SUCCESS);
+    assert(vp9_end_picture(&ctx) == VA_STATUS_SUCCESS && submitted == 1);
+    assert(submitted_frame.flags & V4L2_VP9_FRAME_FLAG_KEY_FRAME);
+    assert(!(submitted_frame.flags & V4L2_VP9_FRAME_FLAG_INTRA_ONLY));
+    /* A non-key frame that contradicts its header is still refused. */
+    begin(); header_kind(1, false, false, 0);
+    pic.pic_fields.bits.intra_only = 1;
+    assert(picture() == VA_STATUS_SUCCESS);
+    assert(render() == VA_STATUS_ERROR_INVALID_BUFFER && !submitted);
+}
+
 int main(int argc, char **argv)
 {
     struct rlimit core = {0, 0};
@@ -340,6 +361,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[1], "parser")) parser_inputs();
     else if (!strcmp(argv[1], "references")) references();
     else if (!strcmp(argv[1], "dimensions")) dimension_mismatch();
+    else if (!strcmp(argv[1], "key-after-intra-only")) key_after_intra_only();
     else assert(!"unknown case");
     v4l2r_handles_destroy(&drv.surfaces);
     pthread_mutex_destroy(&drv.mutex);
